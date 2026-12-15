@@ -1,15 +1,11 @@
 
-from common.settings import Settings
 
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
 
+from tasks.db import engine
 
-
-settings=Settings()
-engine=create_async_engine(settings.database_url)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
