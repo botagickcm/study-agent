@@ -25,6 +25,22 @@ services:
       interval: 5s
       retries: 5
 
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: study
+      RABBITMQ_DEFAULT_PASS: study
+    ports:
+      - "5672:5672"    # AMQP: сюда подключаются сервисы и Celery
+      - "15672:15672"  # веб-панель: http://localhost:15672
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 5
+
 volumes:
   pgdata:
   redisdata:
+  rabbitmqdata:

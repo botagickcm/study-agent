@@ -25,6 +25,19 @@
 - Фронт: React + Vite + TypeScript.
 - Docker Compose локально, потом k3d → Helm → GitHub Actions → Argo CD. Prometheus, Grafana, OpenTelemetry.
 
+## Сервисы
+
+| Сервис | Отвечает за |
+| --- | --- |
+| web-api | HTTP API для фронта (FastAPI), авторизация (позже Keycloak); ходит в tasks и grades по gRPC |
+| moodle-sync | периодический опрос Moodle через Celery, снимки курсов и diff, события в RabbitMQ |
+| tasks | задачи, дедлайны, планирование (`planned_for`), напоминания; gRPC API |
+| grades | оценки: курсы → категории с весами → работы с баллами; калькулятор финала; gRPC API |
+| realtime | WebSocket: пушит изменения на фронт, получает их через Redis Pub/Sub |
+| notifier | слушает `reminder.due`, шлёт сообщения в Telegram, кнопка «Сделано»; привязка аккаунта по коду из Redis |
+
+События (routing key в exchange `events`): `moodle.assignment.upserted`, `moodle.module.detected`, `moodle.grade.updated`, `task.deadline_changed`, `reminder.due`.
+
 ## Структура
 
 ```
@@ -43,9 +56,16 @@ docs/
 
 Правила: сервис не импортирует код другого сервиса (только libs/common), не читает чужие таблицы. События — через outbox, обработчики идемпотентны (`processed_events` по `event_id`). У каждого сервиса `/health` и `/ready`.
 
+## Доменная модель
+
+- У задачи две даты: `due_at` (дедлайн из Moodle или свой) и `planned_for` (день, когда автор планирует её делать). Экран «Сегодня» = запланированное на сегодня + горящие дедлайны.
+- `source` у задачи: `moodle` / `manual`. У оценки и веса: `moodle` / `manual`; ручное значение переопределяет Moodle.
+- Время хранится в `timestamptz` (UTC), показывается в UTC+5 (Астана).
+
 ## Moodle API (moodle.nu.edu.kz, Moodle 5.1.4)
 
 Подробности: docs/moodle-api.md.
+- Токен получается через `/login/token.php?service=moodle_mobile_app` по логину и паролю.
 - POST `/webservice/rest/server.php`, form-urlencoded: `wstoken`, `wsfunction`, `moodlewsrestformat=json`.
 - Ошибки приходят с HTTP 200 и `errorcode` в теле — проверять всегда.
 - Ответ 0,3–30 с, бывают зависания: таймауты, повторы с backoff, не больше 5 запросов одновременно, не чаще раза в 2 часа на курс.
@@ -54,4 +74,16 @@ docs/
 
 ## Секреты
 
-Только в `.env` (в .gitignore). Никогда не выводить токены в консоль, логи и файлы.
+- Только в `.env` (в .gitignore): `MOODLE_URL`, `MOODLE_TOKEN`, `MOODLE_USER_ID`, позже `TELEGRAM_BOT_TOKEN`.
+- Никогда не выводить токены в консоль, логи и файлы, кроме `.env`.
+- Токены Moodle в базе хранятся зашифрованными (AES-GCM).
+
+## Порядок работы (MVP)
+
+1. uv workspace, `libs/common` (настройки, логи), compose с PostgreSQL, Redis и RabbitMQ.
+2. moodle-sync: клиент Moodle с таймаутами и повторами, Celery beat, сохранение курсов и дедлайнов, outbox → RabbitMQ.
+3. tasks: обработчик событий, задачи без дублей (ключ — id модуля Moodle), `planned_for`, напоминания, gRPC API.
+4. web-api + фронт: экраны «Сегодня», «Неделя», «Все задачи», ручное добавление.
+5. grades: импорт из Moodle, ручные веса и баллы, калькулятор финала.
+6. notifier: напоминания в Telegram за 3 дня, 1 день и 3 часа.
+7. realtime: обновления на фронте без перезагрузки.
