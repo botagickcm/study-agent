@@ -7,4 +7,10 @@ dependencies = []
 [tool.uv.workspace]
 members = [
     "services/tasks",
+    "libs/common",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
 ]
