@@ -6,6 +6,14 @@ from fastapi import FastAPI, HTTPException
 
 from tasks.db import engine
 
+from fastapi import Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tasks.db import Task
+from tasks.deps import current_user_id, get_session
+from tasks.schemas import TaskCreate, TaskOut
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -33,3 +41,21 @@ async def health():
 @app.get("/hello")
 async def hello(name: str = "Akbota"):
     return {"message": f"hello {name}"}
+
+@app.post("/tasks", response_model=TaskOut,status_code=200)
+async def create_task(
+    body:TaskCreate,
+    user_id: int=Depends(current_user_id),
+    session: AsyncSession=Depends(get_session),
+):
+    task=Task(
+        user_id=user_id,
+        title=body.title,
+        due_at=body.due_at,
+        planned_for=body.planned_for,
+        )
+    session.add(task)
+    await session.commit()
+    await session.refresh(task)
+    return task
+
