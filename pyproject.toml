@@ -8,6 +8,7 @@ dependencies = []
 members = [
     "services/tasks",
     "libs/common",
+    "services/moodle-sync",
 ]
 
 [dependency-groups]
