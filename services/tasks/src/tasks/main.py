@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException
 from tasks.db import engine
 
 from fastapi import Depends
-from sqlalchemy import select
+from sqlalchemy import select,  text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tasks.db import Task
@@ -59,3 +59,10 @@ async def create_task(
     await session.refresh(task)
     return task
 
+@app.get("/tasks", response_model=list[TaskOut],status_code=200)
+async def get_tasks(
+    user_id: int=Depends(current_user_id),
+    session: AsyncSession=Depends(get_session)):
+    stmt=(select (Task).where(Task.user_id==user_id).order_by(Task.due_at.asc().nulls_last()))
+    res=await session.scalars(stmt)
+    return res.all()
