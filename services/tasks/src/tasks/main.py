@@ -66,3 +66,15 @@ async def get_tasks(
     stmt=(select (Task).where(Task.user_id==user_id).order_by(Task.due_at.asc().nulls_last()))
     res=await session.scalars(stmt)
     return res.all()
+
+@app.patch("/tasks/{task_id}/done", response_model=TaskOut)
+async def mark_done(
+    task_id: int,
+    user_id:int=Depends(current_user_id),
+    session:AsyncSession=Depends(get_session)):
+    task=await session.scalar(select(Task).where(Task.id==task_id, Task.user_id==user_id))
+    if task is None:
+        raise HTTPException(status_code=404, detail="task not found")
+    task.done=True
+    await session.commit()
+    return task
