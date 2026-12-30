@@ -36,6 +36,38 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  worker:
+    build:
+      context: ..
+      dockerfile: services/moodle-sync/Dockerfile
+    command: ["celery", "-A", "moodle_sync.worker", "worker", "--loglevel=info", "--concurrency=2"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://study:study@postgres:5432/studyagent
+      RABBIT_URL: amqp://study:study@rabbitmq:5672/
+      REDIS_URL: redis://redis:6379/0
+      MOODLE_TOKEN: ${MOODLE_TOKEN:?MOODLE_TOKEN is not set}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  beat:
+    build:
+      context: ..
+      dockerfile: services/moodle-sync/Dockerfile
+    command: ["celery", "-A", "moodle_sync.worker", "beat", "--loglevel=info", "--schedule", "/tmp/celerybeat-schedule"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://study:study@postgres:5432/studyagent
+      RABBIT_URL: amqp://study:study@rabbitmq:5672/
+      REDIS_URL: redis://redis:6379/0
+      MOODLE_TOKEN: ${MOODLE_TOKEN:?MOODLE_TOKEN is not set}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
   rabbitmq:
     image: rabbitmq:4-management-alpine
     hostname: rabbitmq
