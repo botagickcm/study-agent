@@ -7,9 +7,10 @@ from celery.utils.log import get_task_logger
 from common.settings import Settings
 from moodle_sync.client import MoodleClient
 
-app = Celery("moodle_sync", broker="amqp://study:study@localhost:5672/")
+
 logger = get_task_logger(__name__)
 settings = Settings()
+app = Celery("moodle_sync", broker=settings.rabbit_url)
 
 app.conf.beat_schedule = {
     "sync-deadlines": {
