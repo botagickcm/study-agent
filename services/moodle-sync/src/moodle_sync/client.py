@@ -1,11 +1,16 @@
+import json
+
 import httpx
 from common.settings import Settings
 from moodle_sync.schemas import ActionEvent, ActionEventsResponse, SiteInfo
 import asyncio
+from redis.asyncio import Redis
 
 MAX_CONCURRENT = 5
 RETRIES = 3
-PAGE_SIZE = 10
+PAGE_SIZE = 50
+CACHE_TTL = 600
+
 class MoodleError (Exception):
     def __init__(self, code: str, message:str):
         super().__init__(f"{code}: {message}")
@@ -18,6 +23,7 @@ class MoodleClient:
         self.token=settings.moodle_token.get_secret_value()
         self.http=httpx.AsyncClient(timeout=60)
         self.limit=asyncio.Semaphore(MAX_CONCURRENT)
+        self.redis=Redis.from_url(settings.redis_url,decode_responses=True)
 
     async def call(self, function:str, **params)-> dict | list:
         data = {
@@ -26,6 +32,10 @@ class MoodleClient:
             "moodlewsrestformat": "json",
             **params,
         }
+        key="moodle:"+ function+":"+json.dumps(params, sort_keys=True)
+        cached=await self.redis.get(key)
+        if cached is not None:
+            return json.loads(cached)
         
         for attempt in range(1, RETRIES+1):
             try:
@@ -41,12 +51,14 @@ class MoodleClient:
         body = response.json()
         if isinstance (body, dict)and "errorcode" in body:
             raise MoodleError(body["errorcode"], body.get("message", ""))
+        await self.redis.set(key, json.dumps(body), ex=CACHE_TTL)
         return body
 
 
     
     async def close(self):
         await self.http.aclose()
+        await self.redis.aclose()
 
     async def site_info(self) -> SiteInfo:
         data = await self.call("core_webservice_get_site_info")
@@ -68,7 +80,7 @@ class MoodleClient:
             if len(page.events)<PAGE_SIZE or page.lastid is None:
                 break
             after_id=page.lastid
-            print("страница:", len(page.events), "событий, lastid =", page.lastid)
+            # print("страница:", len(page.events), "событий, lastid =", page.lastid)
 
         return res
     

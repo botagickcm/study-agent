@@ -11,7 +11,7 @@ async def main():
     try:
         info = await client.site_info()
         print(info.sitename, info.userid)
-        now= int(time.time())
+        now = int(time.time()) // 3600 * 3600
         month= 24*3600*30
         events=await client.action_events(now-4*month, now)
         for event in events:
