@@ -25,5 +25,5 @@ async def on_assigment(message: AssigmentUpserted):
     )
     async with Session() as session:
         await session.execute(stmt)
-        await session.commit
+        await session.commit()
     print("сохранено:", message.moodle_module_id, message.title, message.due_at, flush=True)
