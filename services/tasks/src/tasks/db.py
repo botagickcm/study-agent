@@ -21,6 +21,8 @@ class Task(Base):
     title: Mapped[str] = mapped_column(String(300))
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     planned_for: Mapped[datetime| None] = mapped_column(DateTime(timezone=True))
+    course: Mapped[str | None] = mapped_column(String(100))
+    url: Mapped[str | None] = mapped_column(String(500))
     done: Mapped[bool] = mapped_column(default=False)
     source: Mapped[str] = mapped_column(String(20), default="manual")
     moodle_module_id: Mapped[int | None] = mapped_column(unique=True)

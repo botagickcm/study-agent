@@ -16,4 +16,6 @@ class TaskOut(BaseModel):
     planned_for: datetime | None
     done: bool
     source: str
+    course: str | None
+    url: str | None
     created_at: datetime

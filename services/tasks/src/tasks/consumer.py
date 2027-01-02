@@ -18,10 +18,12 @@ async def on_assigment(message: AssigmentUpserted):
         due_at=message.due_at,
         source="moodle",
         moodle_module_id=message.moodle_module_id,
+        course=message.course,
+        url=message.url
     )
     stmt=stmt.on_conflict_do_update(
         index_elements=[Task.moodle_module_id],
-        set_={"title": stmt.excluded.title, "due_at": stmt.excluded.due_at},
+        set_={"title": stmt.excluded.title, "due_at": stmt.excluded.due_at, "course":stmt.excluded.course,"url":stmt.excluded.url,},
     )
     async with Session() as session:
         await session.execute(stmt)
