@@ -20,7 +20,7 @@ app = Celery("moodle_sync", broker=settings.rabbit_url)
 app.conf.beat_schedule = {
     "sync-deadlines": {
         "task": "moodle_sync.worker.sync_deadlines",
-        "schedule": 60*2*2,
+        "schedule": 60*2*60,
     },
 }
 @app.task
