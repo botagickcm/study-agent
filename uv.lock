@@ -1252,6 +1252,7 @@ dependencies = [
     { name = "asyncpg" },
     { name = "common" },
     { name = "fastapi" },
+    { name = "faststream", extra = ["rabbit"] },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "uvicorn" },
 ]
@@ -1269,6 +1270,7 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.32.0" },
     { name = "common", editable = "libs/common" },
     { name = "fastapi", specifier = ">=0.128.8" },
+    { name = "faststream", extras = ["rabbit"], specifier = ">=0.7.9" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.10" },
     { name = "uvicorn", specifier = ">=0.39.0" },
 ]

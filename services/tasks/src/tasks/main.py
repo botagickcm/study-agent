@@ -1,7 +1,7 @@
 
 
 from contextlib import asynccontextmanager
-
+from tasks.consumer import router as rabbit_router
 from fastapi import FastAPI, HTTPException
 
 from tasks.db import engine
@@ -21,6 +21,7 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(rabbit_router)
 @app.get("/ready")
 async def ready():
     try:
