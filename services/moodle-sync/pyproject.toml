@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "celery>=5.7.0",
     "common",
+    "faststream[rabbit]>=0.7.9",
     "httpx>=0.29.0",
     "redis>=8.2.1",
 ]
